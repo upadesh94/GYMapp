@@ -1,0 +1,9 @@
+packages:
+  - "apps/api"
+  - "apps/web-portal"
+  - "packages/*"
+
+onlyBuiltDependencies:
+  - "@nestjs/core"
+  - "msgpackr-extract"
+  - "protobufjs"

@@ -1,0 +1,92 @@
+# GymApp — Functions Checklist
+
+## Backend API (`apps/api`)
+- [x] `loadRootEnv()` — Loads `.env` environment variables from project or workspace root.
+- [x] `createApp()` — Initializes NestJS app, `/api/v1` prefix, CORS, Swagger (`/api/docs`), and global exception filter.
+- [x] `bootstrap()` — Starts the HTTP server on `API_PORT` (default `3000`).
+- [x] `HealthController.getHealth()` — Returns API liveness status and current ISO timestamp (`GET /api/v1/health`).
+- [x] `TenantsController.resolve()` — Resolves public tenant details (`id`, `name`, `slug`, `timezone`, `currency`) by slug (`GET /api/v1/tenants/resolve`).
+- [x] `DatabaseService.resolveTenantBySlug()` — Calls PostgreSQL `resolve_tenant_by_slug` for safe pre-login tenant lookup.
+- [x] `DatabaseService.withTenant()` — Opens a DB transaction and sets `app.current_tenant_id` via `set_config` for RLS isolation.
+- [x] `DatabaseService.queryWithTenant()` — Runs a parameterized SQL query inside `withTenant()`.
+- [x] `RedisService.checkRateLimit()` — Enforces sliding-window request rate limits in Redis (`INCR` + `EXPIRE`).
+- [x] `RedisService.withLock()` — Acquires a distributed `SET NX PX` lock and releases it atomically via Lua script.
+- [x] `RedisService.publishCapacityUpdate()` — Publishes live class spot updates to Redis channel `class-capacity:<tenantId>`.
+- [x] `AuditService.record()` — Inserts immutable activity records into `audit_logs`.
+- [x] `PiiEncryptionService.encryptJson()` — Encrypts sensitive JSON payloads (PAR-Q) using AES-256-GCM.
+- [x] `PiiEncryptionService.decryptJson()` — Decrypts AES-256-GCM encrypted PII payloads.
+- [x] `JwtAuthGuard.canActivate()` — Validates Bearer access JWTs and attaches `req.user`.
+- [x] `RolesGuard.canActivate()` — Enforces `@Roles()` role-based access control (`member`, `trainer`, `staff`, `admin`).
+- [x] `RateLimitGuard.canActivate()` — Applies global 120 req/60s rate limiting per tenant, actor, and route.
+- [x] `GlobalExceptionFilter.catch()` — Formats exceptions into `{ statusCode, message, path, timestamp }`.
+- [x] `AuthService.resolveTenantId()` — Resolves a tenant UUID from either `tenantId` or `tenantSlug`.
+- [x] `AuthService.register()` — Creates a new member with bcrypt password hash, optional encrypted PAR-Q, and initial tokens (`POST /api/v1/auth/register`).
+- [x] `AuthService.login()` — Authenticates credentials, checks TOTP MFA for staff/admin, and issues access + refresh tokens (`POST /api/v1/auth/login`).
+- [x] `AuthService.refresh()` — Verifies and rotates 30-day refresh tokens in Redis while detecting reuse (`POST /api/v1/auth/refresh`).
+- [x] `AuthService.setupMfa()` — Generates a TOTP secret and `otpauthUrl` for staff/admin MFA (`POST /api/v1/auth/mfa/setup`).
+- [x] `AuthService.verifyAndEnableMfa()` — Verifies TOTP code and enables MFA on the account (`POST /api/v1/auth/mfa/verify`).
+- [x] `UsersController.getMe()` — Returns authenticated user profile, membership status, and remaining credits (`GET /api/v1/users/me`).
+- [x] `BillingService.listActivePlans()` — Lists active membership plans for the tenant (`GET /api/v1/plans`).
+- [x] `BillingService.createPlan()` — Creates a new membership tier as admin and records an audit log (`POST /api/v1/plans`).
+- [x] `BillingService.listUserSubscriptions()` — Lists all subscriptions for the authenticated user (`GET /api/v1/subscriptions/me`).
+- [x] `BillingService.createSubscription()` — Idempotently creates a subscription using `Idempotency-Key`, tokenized payment, and transaction log (`POST /api/v1/subscriptions`).
+- [x] `BillingService.freezeSubscription()` — Pauses an active subscription for a date range (`POST /api/v1/subscriptions/:id/freeze`).
+- [x] `PaymentGatewayService.createSubscription()` — Validates `tok_` payment token and simulates/creates provider subscription charge.
+- [x] `PaymentGatewayService.retryInvoice()` — Executes a retry charge for a past-due provider subscription.
+- [x] `WebhooksController.handleBillingWebhook()` — Verifies optional HMAC webhook signature before processing (`POST /api/v1/webhooks/billing`).
+- [x] `WebhooksService.handleBillingEvent()` — Deduplicates billing events and handles `invoice.paid` and `invoice.payment_failed`.
+- [x] `DunningService.scheduleRetry()` — Queues BullMQ invoice retry jobs at 1-day, 3-day, and 7-day delays.
+- [x] `DunningWorker` — Processes `billing-dunning` retries, restoring `active` status or canceling after 3 failed attempts.
+- [x] `SchedulingService.listLocations()` — Lists all branch locations for a tenant (`GET /api/v1/locations`).
+- [x] `SchedulingService.findNearbyLocations()` — Finds nearby branches sorted by PostGIS `ST_Distance` (`GET /api/v1/locations/nearby`).
+- [x] `SchedulingService.listLocationClasses()` — Lists scheduled classes/PT sessions with real-time `available_spots` (`GET /api/v1/locations/:id/classes`).
+- [x] `SchedulingService.createClassSchedule()` — Creates a group class or 1:1 PT schedule (`POST /api/v1/classes`).
+- [x] `SchedulingService.bookClass()` — Reserves a class spot or waitlist entry under Redis + DB row locks and deducts credits (`POST /api/v1/classes/:id/bookings`).
+- [x] `SchedulingService.cancelBooking()` — Enforces cancellation window, refunds credit, and promotes the next waitlisted member (`DELETE /api/v1/bookings/:id`).
+- [x] `SchedulingService.listUserBookings()` — Lists the authenticated user's class bookings (`GET /api/v1/bookings/me`).
+- [x] `SchedulingService.getClassRoster()` — Fetches attendee and waitlist roster for a class (`GET /api/v1/classes/:id/roster`).
+- [x] `SchedulingService.markAttendance()` — Marks confirmed bookings as `attended` or `no_show` (`PATCH /api/v1/bookings/:id/attendance`).
+- [x] `SchedulingService.getBookingIcal()` — Generates an RFC `.ics` calendar event for a booking (`GET /api/v1/bookings/:id/ical`).
+- [x] `AccessService.generatePass()` — Generates a 30s QR token, 12h offline token, and wallet pass payloads (`GET /api/v1/access/pass`).
+- [x] `AccessService.verifyPass()` — Validates pass HMAC signature, expiry, Redis-cached membership status, and branch rules (`POST /api/v1/access/verify`).
+- [x] `AccessService.manualCheckIn()` — Grants front-desk manual entry and writes an audit log (`POST /api/v1/access/manual-check-in`).
+- [x] `AccessService.listRecentCheckIns()` — Lists recent QR/NFC/manual check-in logs (`GET /api/v1/access/check-ins`).
+- [x] `TurnstileAdapterService.dispatchUnlock()` — Dispatches hardware unlock commands for `kisi`, `brivo`, `openpath`, or `wiegand_rs485`.
+- [x] `WalletPassService.generateWalletPayloads()` — Builds Apple Wallet and Google Wallet barcode pass payloads.
+- [x] `PrivacyService.exportUserData()` — Exports user profile, decrypted PAR-Q, subscriptions, bookings, check-ins, and transactions (`GET /api/v1/privacy/export`).
+- [x] `PrivacyService.eraseUserData()` — Anonymizes user PII for GDPR/CCPA erasure while preserving audit/billing history (`POST /api/v1/privacy/erase`).
+- [x] `NotificationService.dispatch()` — Logs a notification (`push`/`sms`/`email`) and enqueues a BullMQ job.
+- [x] `NotificationWorker` — Processes queued `notifications` jobs and updates delivery status to `sent`.
+- [x] `AnalyticsService.getOverview()` — Aggregates active subscriptions, revenue, check-ins, and confirmed bookings (`GET /api/v1/analytics/overview`).
+
+## Web Portal (`apps/web-portal`)
+- [x] `apiFetch()` / `gymApi` — Typed HTTP client connecting portal tabs to all backend `/api/v1` endpoints.
+- [x] `HomePage` — Renders PULSE login/register, MFA input, `iron-peak` demo quick-fill buttons, sticky header navigation, and AI Coach panel.
+- [x] `PulseLogo` — Renders the gradient heartbeat waveform icon and `PULSE` wordmark.
+- [x] `AiCoachBadge` — Renders the gradient `AI Coach · Active` trigger card with custom robot head icon.
+- [x] `ActivityRingsCard` — Renders the dual concentric SVG activity score rings (`Today` / `This Week`) and rating badge.
+- [x] `HeartRateCard` — Renders the live interactive SVG cubic-Bezier BPM waveform chart and zone status.
+- [x] `OverviewTab` — Displays PULSE telemetry rings, stacked metric cards, Heart Rate card, `Today's Workouts`, operational KPIs, and plan builder.
+- [x] `PosCheckInTab` — Verifies QR/NFC passes, submits manual check-in overrides, and displays recent check-in logs.
+- [x] `ScheduleTab` — Manages branch selection, class scheduling, member booking/cancellation, and trainer attendance rosters.
+- [x] `MemberPassTab` — Shows 30s/12h access tokens, plan checkout, 14-day subscription freeze, and GDPR JSON export.
+
+## Flutter Mobile App (`apps/mobile`)
+- [x] `GymApp` — Root Material 3 app switching between authentication and the 4-tab docked bottom bar (`Home`, `Workouts`, `Progress`, `Profile`) with center `+` pass button.
+- [x] `buildPulseTheme()` / `pulseCardDecoration()` — Configures the PULSE dark obsidian palette, card borders, and coral-to-orange gradient tokens.
+- [x] `PulseLogoMark` / `PulseAiCoachButton` — Paints the heartbeat waveform logo and interactive gradient `AI Coach · Active` button.
+- [x] `PulseActivityRings` / `HeartRateWaveChart` — Custom-paints the dual concentric score rings and Bezier BPM waveform chart with floating `128` callout.
+- [x] `PulseHomeScreen` — Displays greeting, AI Coach sheet trigger, Daily Activity rings, Calories/Steps/Active Min cards, Heart Rate chart, and Today's Workouts.
+- [x] `GymApiClient` — Dart HTTP client managing JWT session state and REST calls to `/api/v1`.
+- [x] `LoginScreen` — Handles tenant slug login, member registration, and conditional TOTP MFA input in PULSE styling.
+- [x] `PassScreen` — Renders an auto-rotating 30s QR pass, 7-day consistency streak, and automatic fallback to cached offline tokens.
+- [x] `OfflinePassStore.saveOfflinePass()` — Persists the 12-hour HMAC offline token and expiry timestamp in `SharedPreferences`.
+- [x] `OfflinePassStore.getValidOfflinePass()` — Returns the cached offline pass token if not yet expired.
+- [x] `ScheduleScreen` — Displays branch classes with workout thumbnails, booking/cancellation controls, and trainer/staff attendance rosters.
+- [x] `MembershipScreen` — Shows athlete profile summary, subscriptions, 14-day freezes, plans, Health Connect sync switch, and GDPR export.
+- [x] `HealthSyncService.isEnabled()` / `setEnabled()` / `syncCompletedWorkout()` — Manages opt-in Apple Health / Health Connect workout sync.
+
+## Shared Packages & Database (`packages/`)
+- [x] `initTelemetry()` — Configures OpenTelemetry auto-instrumentation and OTLP HTTP trace export (`packages/observability`).
+- [x] `prevent_audit_log_mutation()` — PostgreSQL trigger function blocking `UPDATE` and `DELETE` on `audit_logs`.
+- [x] `resolve_tenant_by_slug()` — `SECURITY DEFINER` SQL function returning public tenant metadata by slug.

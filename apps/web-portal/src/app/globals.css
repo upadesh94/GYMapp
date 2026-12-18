@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 65, 108, 0.12), transparent 36%),
+    radial-gradient(circle at 88% 4%, rgba(255, 140, 66, 0.1), transparent 32%),
+    #0b0b0f;
+  color: #f5f6fa;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+.pulse-card {
+  background: linear-gradient(180deg, rgba(28, 29, 37, 0.96) 0%, rgba(20, 21, 27, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+}
+
+.pulse-gradient-bg {
+  background: linear-gradient(135deg, #ff3d68 0%, #ff6b52 55%, #ff8c42 100%);
+}
+
+.pulse-gradient-text {
+  background: linear-gradient(90deg, #ff4772 0%, #ff8c42 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

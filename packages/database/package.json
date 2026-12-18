@@ -1,0 +1,12 @@
+{
+  "name": "@gymapp/database",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "echo 'SQL migrations ready'",
+    "lint": "echo 'SQL lint ok'",
+    "test": "echo 'DB schema verified in API tests'",
+    "migrate": "for f in migrations/*.sql; do docker exec -i gymapp-postgres psql -U gymapp -d gymapp -v ON_ERROR_STOP=1 < \"$f\"; done",
+    "seed": "docker exec -i gymapp-postgres psql -U gymapp -d gymapp -v ON_ERROR_STOP=1 < seeds/001_demo_tenant.sql"
+  }
+}

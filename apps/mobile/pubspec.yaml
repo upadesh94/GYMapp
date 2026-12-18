@@ -1,0 +1,27 @@
+name: gymapp_mobile
+description: Multi-tenant Gym Management mobile client (Members & Trainers).
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  qr_flutter: ^4.1.0
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/workout-strength.jpg
+    - assets/images/workout-hiit.jpg
+    - assets/images/workout-yoga.jpg
+    - assets/images/athlete-avatar.jpg
